@@ -1,0 +1,29 @@
+{
+  "chain": "polygon",
+  "block": 85804894,
+  "pool": "0xB6e57ed85c4c9dbfEF2a68711e9d6f36c56e0FcB",
+  "fee_tier_bps": 5.0,
+  "fee_tier_pct": 0.05,
+  "tick_spacing": 10,
+  "tick_current": -300077,
+  "sqrt_price_x96": "24161855575065647682311",
+  "liquidity": "3239770469625940002",
+  "token0": {
+    "address": "0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270",
+    "symbol": "WPOL",
+    "name": "Wrapped Polygon Ecosystem Token",
+    "decimals": 18,
+    "balance_raw": "1992996935281942769892736",
+    "balance": 1992996.9352819428
+  },
+  "token1": {
+    "address": "0x3c499c542cEF5E3811e1192ce70d8cC03d5c3359",
+    "symbol": "USDC",
+    "name": "USD Coin",
+    "decimals": 6,
+    "balance_raw": "114420790685",
+    "balance": 114420.790685
+  },
+  "price_token1_per_token0": 0.0930039514158628,
+  "price_token0_per_token1": 10.752231327554535
+}

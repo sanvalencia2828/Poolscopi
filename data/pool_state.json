@@ -1,0 +1,29 @@
+{
+  "chain": "base",
+  "block": 44969048,
+  "pool": "0x7CB770D0513c30e0CB45E4899e4a2CbEEd6F9830",
+  "fee_tier_bps": 5.0,
+  "fee_tier_pct": 0.05,
+  "tick_spacing": 10,
+  "tick_current": -280035,
+  "sqrt_price_x96": "65811607384719210000000",
+  "liquidity": "1310626188718810252",
+  "token0": {
+    "address": "0x0b3e328455c4059EEb9e3f84b5543F74E24e7E1b",
+    "symbol": "VIRTUAL",
+    "name": "Virtual Protocol",
+    "decimals": 18,
+    "balance_raw": "225189439943085529640663",
+    "balance": 225189.43994308554
+  },
+  "token1": {
+    "address": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+    "symbol": "USDC",
+    "name": "USD Coin",
+    "decimals": 6,
+    "balance_raw": "102857979340",
+    "balance": 102857.97934
+  },
+  "price_token1_per_token0": 0.6899948175355837,
+  "price_token0_per_token1": 1.4492862476440689
+}

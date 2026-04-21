@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Red cooperativa de transacciones — resumen y prototipo</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#171a21; --ink:#e6e9ef; --dim:#8a93a6;
+    --accent:#6aa9ff; --good:#5fd38a; --bad:#ff6b6b; --warn:#ffcf5c;
+    --border:#242937;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 28px 20px 80px; }
+  h1 { margin: 0 0 4px; font-size: 22px; }
+  h2 { margin: 28px 0 10px; font-size: 18px; border-bottom:1px solid var(--border); padding-bottom:6px; }
+  h3 { margin: 18px 0 6px; font-size: 14px; color: var(--accent); }
+  p, li { color: var(--ink); }
+  .sub { color: var(--dim); font-size: 13px; margin-top:0; }
+  section.panel { background:var(--panel); border:1px solid var(--border);
+                  border-radius:10px; padding:18px 20px; margin-top:16px; }
+  code { background:#222835; padding:1px 5px; border-radius:4px; color:#cfd7ea; }
+  .kv { display:grid; grid-template-columns: 120px 1fr; gap:4px 12px;
+        font-size:13px; margin:8px 0; }
+  .kv code { background:none; color:var(--accent); padding:0; }
+  .controls { display:grid; grid-template-columns: repeat(auto-fit,minmax(200px,1fr));
+              gap:14px; margin: 10px 0 16px; }
+  .ctrl label { display:block; font-size:12px; color:var(--dim); margin-bottom:4px; }
+  .ctrl input[type=range] { width:100%; }
+  .ctrl input[type=number] { width:100%; background:#0d1017; color:var(--ink);
+                             border:1px solid var(--border); border-radius:6px;
+                             padding:6px 8px; font:inherit; }
+  .ctrl .val { color:var(--accent); font-variant-numeric: tabular-nums; }
+  .buttons { display:flex; flex-wrap:wrap; gap:8px; margin: 8px 0 14px; }
+  button { background:#2a3245; color:var(--ink); border:1px solid var(--border);
+           border-radius:6px; padding:8px 12px; cursor:pointer; font:inherit; }
+  button:hover { background:#353f57; }
+  button.primary { background: #2a5bb8; border-color: #3468c8; }
+  button.primary:hover { background: #3468c8; }
+  button.ghost { background: transparent; }
+  .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(170px,1fr));
+           gap:10px; margin: 10px 0; }
+  .stat { background:#0d1017; border:1px solid var(--border); border-radius:8px;
+          padding:10px 12px; }
+  .stat .label { font-size:11px; color:var(--dim); text-transform:uppercase;
+                 letter-spacing:0.5px; }
+  .stat .value { font-size:18px; font-variant-numeric: tabular-nums; margin-top:2px; }
+  .stat.ok .value { color: var(--good); }
+  .stat.bad .value { color: var(--bad); }
+  .layout { display:grid; grid-template-columns: 1fr 1fr; gap:16px; margin-top:12px; }
+  @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+  .chart-box { background:#0d1017; border:1px solid var(--border);
+               border-radius:8px; padding:10px; height: 280px; }
+  table { width:100%; border-collapse: collapse; font-size:12px;
+          font-variant-numeric: tabular-nums; }
+  th, td { padding:5px 8px; text-align:right; border-bottom:1px solid #1d2230; }
+  th { color:var(--dim); font-weight:500; text-align:right; position:sticky;
+       top:0; background:#0d1017; }
+  th:first-child, td:first-child { text-align:left; }
+  .table-box { background:#0d1017; border:1px solid var(--border);
+               border-radius:8px; max-height: 280px; overflow:auto; }
+  .log { background:#0d1017; border:1px solid var(--border); border-radius:8px;
+         padding:8px 12px; font: 12px/1.5 ui-monospace,Menlo,monospace;
+         color:var(--dim); max-height:140px; overflow:auto; margin-top:12px; }
+  .log .tx { color:#cfd7ea; }
+  .log .cy { color:var(--warn); }
+  .log .rej { color:var(--bad); }
+  .deficit-pos { color: var(--good); }
+  .deficit-neg { color: var(--bad); }
+  .assumptions { background:#0d1017; border-left:3px solid var(--accent);
+                 padding:10px 14px; border-radius:6px; margin-top:14px;
+                 font-size:13px; }
+  .assumptions ol { margin: 6px 0 0 18px; padding:0; }
+  .assumptions li { margin-bottom:4px; color: #cfd7ea; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Redes cooperativas de transacciones digitales</h1>
+<p class="sub">Resumen del artículo de <a href="https://www.oasis-of-ideas.com/ideas/building-cooperative-networks-of-digital-transactions" target="_blank" rel="noopener">Oasis of Ideas</a> + prototipo interactivo</p>
+
+<!-- =================== SECCIÓN 1: RESUMEN =================== -->
+<section class="panel">
+<h2>1 · Resumen en español</h2>
+
+<h3>Tesis central</h3>
+<p>
+El artículo propone un sistema automático de <em>"pay-it-forward"</em> para pagos digitales:
+cuando alguien paga una transacción, añade voluntariamente una pequeña propina (por ejemplo
+un 10%) <strong>sin esperar nada a cambio directo</strong>. Ese excedente cae en una cuenta
+auxiliar del receptor y, con el tiempo, el propio sistema lo redistribuye de vuelta hacia los
+contribuyentes de forma ponderada. La idea es que la cooperación voluntaria genere, por
+dinámica de red, un retorno que se asemeja a una <strong>renta básica dinámica</strong>
+inyectada por el propio uso del dinero.
+</p>
+
+<h3>Glosario y ecuación rectora</h3>
+<div class="kv">
+  <code>B</code><span>Balance principal de la cuenta (dinero disponible para gastar).</span>
+  <code>B'</code><span>Cuenta auxiliar: recibe las propinas voluntarias hasta que se redistribuyen.</span>
+  <code>V</code><span><strong>Metabalance</strong>: balance objetivo de la cuenta, su "nivel natural".</span>
+  <code>Li</code><span>Enlaces entrantes: fuerza acumulada de transacciones recibidas por cuenta.</span>
+  <code>Lo</code><span>Enlaces salientes: fuerza acumulada de transacciones enviadas.</span>
+</div>
+<p>Ecuación que el autor propone como identidad de cada cuenta:</p>
+<p style="text-align:center; font-size:16px;"><code>B' + B = Li − Lo + V</code></p>
+<p>
+E invariante global que reivindica en todo momento:
+<code>Σ (B + B') = Σ V</code> — el dinero nunca se crea ni se destruye,
+solo se redistribuye hacia los objetivos <code>V</code>.
+</p>
+
+<h3>Mecánica</h3>
+<ol>
+  <li><strong>Transacción</strong>: Alicia paga 100 a Bob con propina del 10%.
+      Le salen 110 del balance <code>B</code> de Alicia; a Bob le entran 100 en su
+      <code>B</code> y 10 en su <code>B'</code>. Queda registrado un enlace dirigido
+      Alicia→Bob con fuerza 10.</li>
+  <li><strong>Ciclo de redistribución</strong>: cada cierto tiempo (el autor sugiere
+      "al final de la semana, poco a poco"), el sistema recorre las cuentas auxiliares
+      <code>B'</code> y devuelve parte del excedente a los emisores, priorizando a los
+      que están <em>por debajo de su metabalance</em> <code>V</code>. Los enlaces se
+      "debilitan" en proporción a lo devuelto.</li>
+  <li>Con el tiempo los balances tienden a oscilar alrededor de sus <code>V</code>: quien
+      paga mucho y con propina generosa recibe de vuelta, quien recibe mucho ve su exceso
+      redistribuido.</li>
+</ol>
+
+<h3>Aplicaciones que imagina el autor</h3>
+<ul>
+  <li>Una "cuenta de gastos" con <em>cashback</em> gradual según el volumen de transacciones.</li>
+  <li>Producto FinTech / neobanco, o una funcionalidad bancaria tradicional.</li>
+  <li>Implementación como <em>smart contract</em> en un token cripto.</li>
+</ul>
+
+<h3>Crítica honesta</h3>
+<p>
+El artículo es una <strong>propuesta conceptual de alto nivel</strong>: da la ecuación y la
+invariante, pero <strong>no</strong> especifica la fórmula exacta de redistribución, ni cómo
+se asigna <code>V</code>, ni la cadencia del ciclo. Tampoco demuestra formalmente la invariante,
+solo la afirma. El propio autor (<em>u/Arkad</em>) reconoce que no tiene recursos ni ganas de
+liderar un MVP y deja la idea "para quien quiera tomarla". Para el prototipo de abajo tuve que
+rellenar los huecos con decisiones razonables, explicitadas en el bloque
+<em>"Supuestos de esta simulación"</em>.
+</p>
+
+</section>
+
+<!-- =================== SECCIÓN 2: SIMULADOR =================== -->
+<section class="panel">
+<h2>2 · Simulador interactivo</h2>
+<p class="sub">Crea una red sintética de cuentas, ejecuta transacciones con propina voluntaria y dispara ciclos de redistribución. Observa la convergencia hacia el metabalance <code>V</code>.</p>
+
+<div class="controls">
+  <div class="ctrl">
+    <label>Nº de cuentas: <span class="val" id="vN">12</span></label>
+    <input type="range" id="cN" min="5" max="30" step="1" value="12">
+  </div>
+  <div class="ctrl">
+    <label>Propina voluntaria: <span class="val" id="vTip">10</span>%</label>
+    <input type="range" id="cTip" min="0" max="30" step="1" value="10">
+  </div>
+  <div class="ctrl">
+    <label>Metabalance <code>V</code> inicial</label>
+    <input type="number" id="cV" value="1000" min="1" step="1">
+  </div>
+  <div class="ctrl">
+    <label>Tx mín / máx</label>
+    <div style="display:flex; gap:6px;">
+      <input type="number" id="cMin" value="10" min="1" step="1">
+      <input type="number" id="cMax" value="100" min="1" step="1">
+    </div>
+  </div>
+</div>
+
+<div class="buttons">
+  <button class="primary" id="bTx1">+1 transacción</button>
+  <button class="primary" id="bTx100">+100 transacciones</button>
+  <button id="bCycle">Ciclo de redistribución</button>
+  <button id="bAuto">Auto-run</button>
+  <button class="ghost" id="bReset">Reset</button>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="label">Transacciones</div><div class="value" id="sTx">0</div></div>
+  <div class="stat"><div class="label">Rechazadas</div><div class="value" id="sRej">0</div></div>
+  <div class="stat"><div class="label">Ciclos aplicados</div><div class="value" id="sCy">0</div></div>
+  <div class="stat"><div class="label">mean |B − V|</div><div class="value" id="sDev">0</div></div>
+  <div class="stat ok" id="sInvBox"><div class="label">Invariante Σ(B+B') − ΣV</div><div class="value" id="sInv">0</div></div>
+</div>
+
+<div class="layout">
+  <div class="chart-box"><canvas id="chart"></canvas></div>
+  <div class="table-box">
+    <table>
+      <thead><tr><th>id</th><th>B</th><th>B'</th><th>V</th><th>B − V</th></tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="log" id="log"></div>
+
+<div class="assumptions">
+  <strong>Supuestos de esta simulación</strong> (lo que el artículo deja abierto, resuelto por mí):
+  <ol>
+    <li><strong>Asignación de <code>V</code></strong>: fija por cuenta al crearla, igual para todas por defecto. En la propuesta original podría depender de historial, reputación o tamaño.</li>
+    <li><strong>Estado inicial</strong>: <code>B = V</code>, <code>B' = 0</code>, sin enlaces. Así Σ(B+B') = ΣV se cumple desde el arranque.</li>
+    <li><strong>Transacción <code>s→r</code> por monto <code>m</code></strong>: el emisor descuenta <code>m·(1+p)</code>; el receptor suma <code>m</code> a <code>B</code> y <code>m·p</code> a <code>B'</code>. Se registra enlace dirigido <code>link[s→r] += m·p</code>. Si el emisor no tiene saldo, se rechaza.</li>
+    <li><strong>Redistribución</strong>: para cada cuenta <code>a</code> con <code>B'<sub>a</sub> &gt; 0</code>, calculo el déficit <code>max(0, V<sub>s</sub> − B<sub>s</sub>)</code> de cada emisor con enlace activo. Devuelvo a cada uno <code>min(link[s→a], B'<sub>a</sub>·deficit<sub>s</sub>/Σ deficit)</code>. Si nadie tiene déficit, reparto proporcional al enlace. Los enlaces se debilitan exactamente por lo devuelto.</li>
+    <li><strong>Frecuencia</strong>: ciclo manual con el botón, o automático cada 20 transacciones en modo auto-run.</li>
+  </ol>
+</div>
+
+</section>
+</div>
+
+<script>
+// ============================ Estado ============================
+const state = {
+  accounts: [],           // {id, B, Bp, V}
+  links: [],              // matriz NxN: links[s][r] = propina acumulada de s hacia r
+  txCount: 0,
+  rejCount: 0,
+  cycleCount: 0,
+  devHistory: [],         // mean |B-V| serie temporal
+  autoTimer: null,
+  autoTxSinceCycle: 0,
+};
+
+const $ = id => document.getElementById(id);
+const log = (html, cls='tx') => {
+  const el = $('log');
+  const line = document.createElement('div');
+  line.className = cls;
+  line.innerHTML = html;
+  el.appendChild(line);
+  while (el.children.length > 10) el.removeChild(el.firstChild);
+  el.scrollTop = el.scrollHeight;
+};
+
+// ============================ Inicialización ============================
+function resetState() {
+  const N = parseInt($('cN').value, 10);
+  const V = parseFloat($('cV').value) || 1000;
+  state.accounts = Array.from({length: N}, (_, i) => ({ id: i, B: V, Bp: 0, V: V }));
+  state.links = Array.from({length: N}, () => new Array(N).fill(0));
+  state.txCount = 0;
+  state.rejCount = 0;
+  state.cycleCount = 0;
+  state.devHistory = [];
+  state.autoTxSinceCycle = 0;
+  $('log').innerHTML = '';
+  log(`Red inicializada con ${N} cuentas y V = ${V}`, 'cy');
+  render();
+}
+
+// ============================ Transacción ============================
+function doTx() {
+  const N = state.accounts.length;
+  if (N < 2) return false;
+  let s, r, guard = 0;
+  do { s = Math.random() * N | 0; r = Math.random() * N | 0; guard++; }
+  while (s === r && guard < 20);
+  if (s === r) return false;
+
+  const mMin = Math.max(1, parseFloat($('cMin').value) || 1);
+  const mMax = Math.max(mMin, parseFloat($('cMax').value) || mMin);
+  const m = mMin + Math.random() * (mMax - mMin);
+  const p = (parseFloat($('cTip').value) || 0) / 100;
+  const total = m * (1 + p);
+
+  const sender = state.accounts[s], receiver = state.accounts[r];
+  if (sender.B < total) {
+    state.rejCount++;
+    log(`rechazada: #${s} → #${r} (saldo ${sender.B.toFixed(1)} &lt; ${total.toFixed(1)})`, 'rej');
+    return false;
+  }
+  sender.B -= total;
+  receiver.B += m;
+  receiver.Bp += m * p;
+  state.links[s][r] += m * p;
+  state.txCount++;
+  state.autoTxSinceCycle++;
+  return true;
+}
+
+// ============================ Ciclo de redistribución ============================
+function doCycle() {
+  const N = state.accounts.length;
+  const EPS = 1e-12;
+  let moved = 0;
+  for (let a = 0; a < N; a++) {
+    const acc = state.accounts[a];
+    if (acc.Bp <= EPS) continue;
+
+    // recolectar emisores activos y sus déficits
+    const senders = [];
+    let sumDeficit = 0, sumLink = 0;
+    for (let s = 0; s < N; s++) {
+      const link = state.links[s][a];
+      if (link <= EPS) continue;
+      const deficit = Math.max(0, state.accounts[s].V - state.accounts[s].B);
+      senders.push({ s, link, deficit });
+      sumDeficit += deficit;
+      sumLink += link;
+    }
+    if (senders.length === 0) continue;
+
+    // decidir pesos: por déficit si hay, si no proporcional al enlace
+    const useDeficit = sumDeficit > EPS;
+    const totalWeight = useDeficit ? sumDeficit : sumLink;
+    const pot = acc.Bp;
+
+    for (const entry of senders) {
+      const weight = useDeficit ? entry.deficit : entry.link;
+      if (weight <= EPS) continue;
+      let pay = pot * weight / totalWeight;
+      if (pay > entry.link) pay = entry.link;   // nunca más de lo que debe este enlace
+      if (pay > acc.Bp)    pay = acc.Bp;
+      if (pay <= EPS) continue;
+      acc.Bp -= pay;
+      state.accounts[entry.s].B += pay;
+      state.links[entry.s][a]  -= pay;
+      moved += pay;
+    }
+  }
+  state.cycleCount++;
+  log(`ciclo aplicado: redistribuidos ${moved.toFixed(2)}`, 'cy');
+}
+
+// ============================ Render ============================
+let chart;
+function initChart() {
+  const ctx = $('chart').getContext('2d');
+  chart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: [],
+      datasets: [{
+        label: 'mean |B − V|',
+        data: [],
+        borderColor: '#6aa9ff',
+        backgroundColor: 'rgba(106,169,255,0.12)',
+        borderWidth: 2,
+        pointRadius: 0,
+        tension: 0.15,
+        fill: true,
+      }],
+    },
+    options: {
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#8a93a6' } } },
+      scales: {
+        x: { ticks: { color: '#8a93a6', maxTicksLimit: 6 }, grid: { color: '#1d2230' } },
+        y: { ticks: { color: '#8a93a6' }, grid: { color: '#1d2230' }, beginAtZero: true },
+      },
+    },
+  });
+}
+
+function render() {
+  // stats
+  const N = state.accounts.length;
+  let dev = 0, sumB = 0, sumBp = 0, sumV = 0;
+  for (const a of state.accounts) {
+    dev += Math.abs(a.B - a.V);
+    sumB += a.B; sumBp += a.Bp; sumV += a.V;
+  }
+  dev = N ? dev / N : 0;
+  const inv = (sumB + sumBp) - sumV;
+
+  $('vN').textContent = $('cN').value;
+  $('vTip').textContent = $('cTip').value;
+  $('sTx').textContent  = state.txCount;
+  $('sRej').textContent = state.rejCount;
+  $('sCy').textContent  = state.cycleCount;
+  $('sDev').textContent = dev.toFixed(2);
+  $('sInv').textContent = inv.toExponential(2);
+  $('sInvBox').className = 'stat ' + (Math.abs(inv) < 1e-6 ? 'ok' : 'bad');
+
+  // tabla
+  const rows = state.accounts.map(a => {
+    const d = a.B - a.V;
+    const cls = d >= 0 ? 'deficit-pos' : 'deficit-neg';
+    return `<tr><td>#${a.id}</td><td>${a.B.toFixed(1)}</td><td>${a.Bp.toFixed(1)}</td><td>${a.V.toFixed(0)}</td><td class="${cls}">${d >= 0 ? '+' : ''}${d.toFixed(1)}</td></tr>`;
+  }).join('');
+  $('tbody').innerHTML = rows;
+
+  // historia + chart
+  state.devHistory.push(dev);
+  if (state.devHistory.length > 400) state.devHistory.shift();
+  chart.data.labels = state.devHistory.map((_, i) => i);
+  chart.data.datasets[0].data = state.devHistory;
+  chart.update('none');
+}
+
+// ============================ Botones ============================
+$('bTx1').onclick   = () => { doTx(); render(); };
+$('bTx100').onclick = () => { for (let i = 0; i < 100; i++) doTx(); render(); };
+$('bCycle').onclick = () => { doCycle(); state.autoTxSinceCycle = 0; render(); };
+$('bReset').onclick = () => resetState();
+
+const AUTO_INTERVAL_MS = 120;
+const AUTO_TX_PER_TICK = 5;
+const CYCLE_EVERY_N_TX = 20;
+$('bAuto').onclick = () => {
+  if (state.autoTimer) {
+    clearInterval(state.autoTimer);
+    state.autoTimer = null;
+    $('bAuto').textContent = 'Auto-run';
+    return;
+  }
+  $('bAuto').textContent = 'Detener';
+  state.autoTimer = setInterval(() => {
+    for (let i = 0; i < AUTO_TX_PER_TICK; i++) doTx();
+    if (state.autoTxSinceCycle >= CYCLE_EVERY_N_TX) {
+      doCycle();
+      state.autoTxSinceCycle = 0;
+    }
+    render();
+  }, AUTO_INTERVAL_MS);
+};
+
+// live slider labels
+$('cN').oninput   = () => $('vN').textContent = $('cN').value;
+$('cTip').oninput = () => $('vTip').textContent = $('cTip').value;
+// cambiar N o V reinicia la red para no romper la invariante
+$('cN').onchange = () => resetState();
+$('cV').onchange = () => resetState();
+
+// ============================ Arranque ============================
+initChart();
+resetState();
+</script>
+</body>
+</html>

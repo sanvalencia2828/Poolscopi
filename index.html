@@ -1,0 +1,1294 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DeFi Copilot — VIRTUAL/USDC · PancakeSwap v3, Base</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #0b0d12;
+    --surface: #14171f;
+    --surface-2: #0f1218;
+    --ink: #eef1f6;
+    --dim: #7c8494;
+    --mute: #4a5161;
+    --line: #1f2431;
+    --accent: #c7d3ff;
+    --good: #7ee2a7;
+    --bad: #ff8a8a;
+    --warn: #ffd98a;
+    --explorador: #7ee2a7;
+    --competidor: #ff8a8a;
+    --equilibrado: #ffd98a;
+    --serif: "Instrument Serif", "Iowan Old Style", Georgia, serif;
+    --sans: "Inter", -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { overflow-x: hidden; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 var(--sans);
+    font-feature-settings: "cv02", "cv03", "cv04", "ss01";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  .num, .stat-value, .slider-value, td[data-num], .sim-table tbody td {
+    font-feature-settings: "tnum", "ss01";
+  }
+
+  a { color: var(--ink); text-decoration: none; border-bottom: 1px solid var(--mute); transition: border-color .15s ease; }
+  a:hover { border-color: var(--ink); }
+  code { font: 12px var(--mono); background: var(--surface-2); padding: 1px 6px; border-radius: 4px; color: #cfd7ea; }
+
+  /* ===== Layout containers ===== */
+  .wrap { padding: 48px 20px 96px; }
+  .narrow { max-width: 760px; margin: 0 auto; }
+  .wide { max-width: 1160px; margin: 0 auto; }
+  @media (min-width: 720px) { .wrap { padding: 72px 32px 120px; } }
+  @media (min-width: 1024px) { .wrap { padding: 96px 48px 140px; } }
+
+  /* ===== Typography primitives ===== */
+  .eyebrow {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin: 0 0 12px;
+  }
+  .eyebrow .num-tag { color: var(--accent); margin-right: 10px; font-feature-settings: "tnum"; }
+  h1 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(36px, 7vw, 64px);
+    line-height: 0.98;
+    letter-spacing: -0.01em;
+    margin: 0 0 20px;
+  }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: clamp(28px, 4vw, 40px);
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    margin: 0 0 16px;
+  }
+  h3 {
+    font-family: var(--serif);
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.15;
+    margin: 0 0 6px;
+  }
+  .lead {
+    font-size: clamp(16px, 2vw, 18px);
+    color: var(--dim);
+    max-width: 56ch;
+    margin: 0 0 8px;
+    line-height: 1.5;
+  }
+  p { margin: 0 0 12px; color: #c9cfdb; }
+
+  /* ===== Hero ===== */
+  .hero { padding-bottom: 16px; }
+  .hero .meta { color: var(--dim); font-size: 13px; margin-top: 20px; display: flex; gap: 18px; flex-wrap: wrap; }
+  .hero .meta a { border-bottom: 1px dotted var(--mute); }
+
+  /* ===== Section wrapper ===== */
+  section.block { margin-top: 72px; }
+  @media (min-width: 720px) { section.block { margin-top: 96px; } }
+  section.block > header { margin-bottom: 24px; }
+
+  /* ===== Pool stats (section 1) ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  @media (min-width: 480px) { .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 20px; } }
+  @media (min-width: 860px) { .stats-grid { grid-template-columns: repeat(4, 1fr); } }
+  .stat { padding: 18px 0 6px; border-top: 1px solid var(--line); }
+  .stat.hero-stat { grid-column: span 1; }
+  @media (min-width: 480px) { .stat.hero-stat { grid-column: 1 / -1; padding: 24px 0 10px; } }
+  @media (min-width: 860px) { .stat.hero-stat { grid-column: span 2; } }
+  .stat .label {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .stat .value {
+    font-family: var(--serif);
+    font-size: clamp(26px, 3.5vw, 36px);
+    line-height: 1.05;
+    margin-top: 6px;
+    color: var(--ink);
+    font-feature-settings: "tnum";
+  }
+  .stat.hero-stat .value { font-size: clamp(44px, 8vw, 72px); }
+  .stat .context { font-size: 12px; color: var(--dim); margin-top: 6px; }
+
+  .source { margin-top: 28px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--dim); }
+  .source code { font-size: 11px; background: transparent; padding: 0; color: var(--accent); }
+
+  /* ===== Profiles (section 2) ===== */
+  .profiles {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+    margin-top: 8px;
+  }
+  @media (min-width: 720px) { .profiles { grid-template-columns: repeat(3, 1fr); gap: 24px; } }
+  .profile {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 28px 24px;
+    position: relative;
+    overflow: hidden;
+    transition: transform .2s ease, box-shadow .2s ease;
+  }
+  .profile::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 22px; bottom: 22px;
+    width: 2px;
+    background: currentColor;
+    opacity: 0.9;
+  }
+  .profile.explorador { color: var(--explorador); }
+  .profile.competidor { color: var(--competidor); }
+  .profile.equilibrado { color: var(--equilibrado); }
+  .profile-icon { width: 22px; height: 22px; stroke: currentColor; stroke-width: 1.5; fill: none; margin-bottom: 14px; display: block; }
+  .profile h3 { color: var(--ink); margin-bottom: 12px; }
+  .profile .tags { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 14px; }
+  .profile .tag {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .profile .tag strong { color: currentColor; font-weight: 500; }
+  .profile p { color: #c9cfdb; font-size: 14px; margin-bottom: 14px; }
+  .profile .formula {
+    font: 12px/1.6 var(--mono);
+    background: var(--surface-2);
+    padding: 10px 12px;
+    border-radius: 6px;
+    color: #cfd7ea;
+    overflow-x: auto;
+    white-space: pre-wrap;
+  }
+
+  /* ===== Simulation (section 3) ===== */
+  .controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin: 32px 0 36px;
+  }
+  @media (min-width: 560px) { .controls { grid-template-columns: repeat(3, 1fr); gap: 32px; } }
+  .ctrl label {
+    display: block;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+    margin-bottom: 14px;
+  }
+  .slider-value {
+    font-family: var(--serif);
+    font-size: 28px;
+    line-height: 1;
+    margin-top: 14px;
+    color: var(--ink);
+    font-feature-settings: "tnum";
+  }
+  .slider-value .unit { font-size: 16px; color: var(--dim); margin-left: 4px; }
+
+  input[type=range] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 28px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type=range]::-webkit-slider-runnable-track {
+    height: 2px;
+    background: var(--mute);
+    border-radius: 2px;
+  }
+  input[type=range]::-moz-range-track {
+    height: 2px;
+    background: var(--mute);
+    border-radius: 2px;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    margin-top: -8px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    transition: transform .15s ease;
+  }
+  input[type=range]::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--ink);
+    border: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+  }
+  input[type=range]:hover::-webkit-slider-thumb { transform: scale(1.1); }
+  input[type=range]:focus { outline: none; }
+  input[type=range]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px rgba(199, 211, 255, 0.25); }
+
+  .chart-box {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 18px;
+    height: clamp(300px, 50vh, 440px);
+    margin: 0 0 32px;
+  }
+
+  /* ===== Range controls ===== */
+  .range-controls {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 22px 22px 20px;
+    margin: 0 0 32px;
+  }
+  .eyebrow-range { margin-bottom: 16px; }
+  .range-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px 24px;
+    align-items: end;
+  }
+  @media (min-width: 640px) { .range-grid { grid-template-columns: 1fr 1fr auto; } }
+  .range-ctrl label { margin-bottom: 8px; }
+  input[type=number] {
+    width: 100%;
+    background: var(--surface-2);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font: 400 20px/1 var(--serif);
+    font-feature-settings: "tnum";
+    transition: border-color .15s ease;
+  }
+  input[type=number]:hover { border-color: var(--mute); }
+  input[type=number]:focus { outline: none; border-color: var(--accent); }
+  .range-summary {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--dim);
+    font-size: 13px;
+    padding-top: 4px;
+  }
+  @media (min-width: 640px) { .range-summary { grid-column: auto; padding-top: 24px; } }
+  .range-summary #rangeSummary { color: var(--ink); font-variant-numeric: tabular-nums; }
+  .range-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+  }
+  .range-dot.out { background: var(--bad); }
+
+  /* ===== Results table ===== */
+  .sim-table { width: 100%; border-collapse: collapse; }
+  .sim-table thead { display: none; }
+  .sim-table tbody tr {
+    display: block;
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 20px 22px;
+    margin-bottom: 14px;
+    position: relative;
+  }
+  .sim-table tbody tr::before {
+    content: "";
+    position: absolute;
+    left: 0; top: 20px; bottom: 20px;
+    width: 2px;
+    background: var(--profile-color, var(--accent));
+    border-radius: 0 2px 2px 0;
+  }
+  .sim-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 6px 0;
+    border: 0;
+    text-align: right;
+    font-size: 14px;
+  }
+  .sim-table tbody td::before {
+    content: attr(data-label);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+    margin-right: 16px;
+  }
+  .sim-table tbody td.profile-name {
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.1;
+    padding-bottom: 14px;
+    margin-bottom: 8px;
+    border-bottom: 1px solid var(--line);
+    justify-content: flex-start;
+  }
+  .sim-table tbody td.profile-name::before { display: none; }
+
+  .pct-pos { color: var(--good); }
+  .pct-neg { color: var(--bad); }
+
+  @media (min-width: 860px) {
+    .sim-table { background: var(--surface); border-radius: 14px; overflow: hidden; }
+    .sim-table thead { display: table-header-group; }
+    .sim-table tbody tr {
+      display: table-row;
+      background: transparent;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+      transition: background .15s ease;
+    }
+    .sim-table tbody tr::before { display: none; }
+    .sim-table tbody tr:hover { background: var(--surface-2); }
+    .sim-table th, .sim-table td {
+      display: table-cell;
+      text-align: right;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      vertical-align: baseline;
+      font-size: 14px;
+    }
+    .sim-table tbody tr:last-child td { border-bottom: 0; }
+    .sim-table th {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--dim);
+      font-weight: 500;
+      background: var(--surface-2);
+      text-align: right;
+    }
+    .sim-table th:first-child, .sim-table td:first-child { text-align: left; }
+    .sim-table tbody td::before { display: none; }
+    .sim-table tbody td.profile-name {
+      font-family: var(--serif);
+      font-size: 17px;
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--line);
+      margin: 0;
+      display: table-cell;
+    }
+  }
+
+  /* ===== Disclaimer ===== */
+  .disclaimer {
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-size: 13px;
+    color: var(--dim);
+    font-style: italic;
+    line-height: 1.6;
+  }
+  .disclaimer strong { color: var(--warn); font-style: normal; }
+
+  /* ===== Footer meta ===== */
+  .end-meta {
+    margin-top: 80px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+    display: flex;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  /* ===== Pool comparison cards (section 4) ===== */
+  .pool-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 18px;
+    margin-top: 8px;
+  }
+  @media (min-width: 760px) { .pool-grid { grid-template-columns: 1fr 1fr; gap: 22px; } }
+  .pool-card {
+    background: var(--surface);
+    border-radius: 14px;
+    padding: 22px 24px;
+    position: relative;
+  }
+  .pool-card .pool-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+  .pool-card .pool-pair {
+    font-family: var(--serif);
+    font-size: clamp(24px, 3.2vw, 32px);
+    line-height: 1.05;
+    margin-bottom: 14px;
+  }
+  .pool-card .pool-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 18px;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .pool-card .metric .label {
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--dim);
+    font-weight: 500;
+  }
+  .pool-card .metric .value {
+    font-family: var(--serif);
+    font-size: 20px;
+    margin-top: 4px;
+    font-feature-settings: "tnum";
+  }
+
+  /* ===== Focus visibility ===== */
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+  a:focus-visible { outline-offset: 4px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ========= HERO ========= -->
+  <header class="hero narrow">
+    <p class="eyebrow">Análisis on-chain · PancakeSwap v3 · Base</p>
+    <h1>Pool VIRTUAL<span style="color:var(--dim)">/</span>USDC</h1>
+    <p class="lead">Tres perfiles de compromiso aplicados sobre 182 días de datos reales del pool. Simulá depósito, cuota del TVL y día de salida, y mirá cómo cambia el PnL neto.</p>
+    <div class="meta">
+      <span>Max confidence 95/100</span>
+      <a href="red-cooperativa.html">Red cooperativa (prototipo anterior) →</a>
+    </div>
+  </header>
+
+  <!-- ========= SECCIÓN 1 · Estado del pool ========= -->
+  <section class="block wide">
+    <header class="narrow">
+      <p class="eyebrow"><span class="num-tag">01</span>Estado actual del pool</p>
+      <h2>El pool en este instante.</h2>
+      <p class="lead">Datos on-chain y volumen de 24h. La APR naive asume que los fees diarios se mantienen.</p>
+    </header>
+    <div class="stats-grid" id="poolStats">
+      <div class="stat"><div class="label">Cargando</div><div class="value">—</div></div>
+    </div>
+    <p class="source">Contrato <code>0x7CB770D0513c30e0CB45E4899e4a2CbEEd6F9830</code> · RPC <code>base-rpc.publicnode.com</code> · Volumen vía GeckoTerminal.</p>
+  </section>
+
+  <!-- ========= SECCIÓN 2 · Perfiles ========= -->
+  <section class="block wide">
+    <header class="narrow">
+      <p class="eyebrow"><span class="num-tag">02</span>Perfiles de compromiso</p>
+      <h2>Tres formas de estar en el pool.</h2>
+      <p class="lead">Cada perfil modula plazo, penalidad de salida, recompensa y frecuencia de rebalance. Se aplican sobre los mismos datos para poder compararlos lado a lado.</p>
+    </header>
+    <div class="profiles">
+
+      <article class="profile explorador">
+        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21c6-1 10-5 12-11 1-3 1-6 0-8-2 0-5 0-8 1-6 2-10 6-11 12 0 0 3-1 5-3"/><path d="M3 21c2-5 5-8 10-10"/></svg>
+        <h3>Explorador</h3>
+        <div class="tags">
+          <span class="tag">Plazo <strong>largo</strong></span>
+          <span class="tag">Penalidad <strong>baja</strong></span>
+          <span class="tag">Ritmo <strong>flexible</strong></span>
+        </div>
+        <p>Holder paciente. Tolera IL, captura fees por tiempo en mercado. No migra entre pools.</p>
+        <pre class="formula">term         = 180d
+penalty_rate = 5%
+P(t)         = (1 − t/term) · penalty_rate
+R            = fees · 1.00</pre>
+      </article>
+
+      <article class="profile competidor">
+        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+        <h3>Competidor</h3>
+        <div class="tags">
+          <span class="tag">Plazo <strong>corto</strong></span>
+          <span class="tag">Penalidad <strong>alta</strong></span>
+          <span class="tag">Bonus <strong>al completar</strong></span>
+        </div>
+        <p>Comprometido agresivo. Si sale antes del término pierde mucho; si completa, gana bonus sobre fees acumulados.</p>
+        <pre class="formula">term         = 60d
+penalty_rate = 30%
+P(t)         = (1 − t/term)² · penalty_rate
+R            = fees · (1.25 si completa)</pre>
+      </article>
+
+      <article class="profile equilibrado">
+        <svg class="profile-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18"/><path d="M6 8h12"/><path d="M4 13c1 3 3 3 4 0M16 13c1 3 3 3 4 0"/><path d="M5 21h14"/></svg>
+        <h3>Equilibrado</h3>
+        <div class="tags">
+          <span class="tag">Plazo <strong>medio</strong></span>
+          <span class="tag">Penalidad <strong>moderada</strong></span>
+          <span class="tag">Rebalance <strong>activo</strong></span>
+        </div>
+        <p>Rebalancea cada 14 días. Paga un costo de rebalance pero mejora el tracking del precio.</p>
+        <pre class="formula">term         = 120d
+penalty_rate = 15%
+rebalance    = 14d (costo 0.5%)
+R            = fees · 1.10</pre>
+      </article>
+
+    </div>
+  </section>
+
+  <!-- ========= SECCIÓN 3 · Simulación ========= -->
+  <section class="block wide">
+    <header class="narrow">
+      <p class="eyebrow"><span class="num-tag">03</span>Simulación · LP concentrado</p>
+      <h2>182 días, tres estrategias, un rango.</h2>
+      <p class="lead">LP concentrado estilo Uniswap v3. Solo cobrás fees cuando el precio está dentro del rango; afuera, la posición queda 100% en uno de los tokens hasta que el precio vuelva. Ajustá depósito, cuota del TVL activo y rango de precios.</p>
+    </header>
+
+    <div class="controls">
+      <div class="ctrl">
+        <label for="cDep">Depósito inicial</label>
+        <input type="range" id="cDep" min="100" max="100000" step="100" value="1000" aria-label="Depósito inicial en USD">
+        <div class="slider-value"><span id="vDep">1,000</span><span class="unit">USD</span></div>
+      </div>
+      <div class="ctrl">
+        <label for="cShare">Cuota del TVL activo</label>
+        <input type="range" id="cShare" min="0.1" max="10" step="0.1" value="1" aria-label="Porcentaje del TVL activo capturado">
+        <div class="slider-value"><span id="vShare">1.0</span><span class="unit">%</span></div>
+      </div>
+      <div class="ctrl">
+        <label for="cExit">Día de salida</label>
+        <input type="range" id="cExit" min="1" max="182" step="1" value="182" aria-label="Día de salida forzada">
+        <div class="slider-value"><span id="vExit">182</span><span class="unit">días</span></div>
+      </div>
+    </div>
+
+    <div class="range-controls">
+      <p class="eyebrow eyebrow-range">Rango del LP concentrado · USDC por VIRTUAL</p>
+      <div class="range-grid">
+        <div class="ctrl range-ctrl">
+          <label for="cRangeMin">Precio mínimo</label>
+          <input type="number" id="cRangeMin" min="0.0001" max="10" step="0.0001" value="0.4861" aria-label="Precio mínimo del rango en USDC por VIRTUAL">
+        </div>
+        <div class="ctrl range-ctrl">
+          <label for="cRangeMax">Precio máximo</label>
+          <input type="number" id="cRangeMax" min="0.0001" max="100" step="0.0001" value="1.1113" aria-label="Precio máximo del rango en USDC por VIRTUAL">
+        </div>
+        <div class="range-summary">
+          <span class="range-dot"></span>
+          <span id="rangeSummary">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="chart-box"><canvas id="chart"></canvas></div>
+
+    <table class="sim-table" id="summaryTable">
+      <thead>
+        <tr>
+          <th scope="col">Perfil</th>
+          <th scope="col">Días en rango</th>
+          <th scope="col">Fees brutos</th>
+          <th scope="col">IL vs HODL</th>
+          <th scope="col">Penalidad</th>
+          <th scope="col">Bonus</th>
+          <th scope="col">PnL neto</th>
+          <th scope="col">APR</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <p class="disclaimer"><strong>⚠ No es un consejo financiero.</strong> Simulación determinística sobre OHLCV históricos (close diario) de GeckoTerminal. Posición modelada como LP v3 concentrado en <code id="rangeRef">[0.4861, 1.1113]</code>. Fees acumulan solo en días en-rango como <code>vol_día × fee_tier × share</code>. IL calculado como <code>valor_posición − HODL 50/50</code>. No recomendar pools con TVL &lt; $100k.</p>
+  </section>
+
+  <!-- ========= SECCIÓN 4 · Comparación entre pools + Migración ========= -->
+  <section class="block wide" id="migrationSection" hidden>
+    <header class="narrow">
+      <p class="eyebrow"><span class="num-tag">04</span>Comparación entre pools · Migración</p>
+      <h2>Dos pools, una decisión por perfil.</h2>
+      <p class="lead">Explorador y Competidor mantienen posición fija en el pool primario. Equilibrado desbloquea la opción de migrar al pool alternativo si su desempeño reciente lo justifica, pagando el costo de rebalance.</p>
+    </header>
+
+    <div class="pool-grid">
+      <article class="pool-card" id="poolCardA"></article>
+      <article class="pool-card" id="poolCardB"></article>
+    </div>
+
+    <div class="controls" style="margin-top: 32px;">
+      <div class="ctrl">
+        <label for="cMigThresh">Umbral de migración</label>
+        <input type="range" id="cMigThresh" min="0" max="50" step="1" value="10" aria-label="Umbral de migración en porcentaje">
+        <div class="slider-value"><span id="vMigThresh">10</span><span class="unit">%</span></div>
+      </div>
+      <div class="ctrl">
+        <label for="cMigWindow">Ventana de comparación</label>
+        <input type="range" id="cMigWindow" min="3" max="21" step="1" value="7" aria-label="Ventana de días para comparar rendimiento">
+        <div class="slider-value"><span id="vMigWindow">7</span><span class="unit">días</span></div>
+      </div>
+      <div class="ctrl">
+        <label for="cMigDeposit">Depósito</label>
+        <input type="range" id="cMigDeposit" min="100" max="100000" step="100" value="1000" aria-label="Depósito inicial en USD">
+        <div class="slider-value"><span id="vMigDeposit">1,000</span><span class="unit">USD</span></div>
+      </div>
+    </div>
+
+    <div class="chart-box"><canvas id="migChart"></canvas></div>
+
+    <table class="sim-table" id="migTable">
+      <thead>
+        <tr>
+          <th scope="col">Estrategia</th>
+          <th scope="col">Pool</th>
+          <th scope="col">Fees brutos</th>
+          <th scope="col">IL vs HODL</th>
+          <th scope="col">Migraciones</th>
+          <th scope="col">Costo rebalance</th>
+          <th scope="col">PnL neto</th>
+          <th scope="col">APR</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+
+    <p class="disclaimer"><strong>⚠ No es un consejo financiero.</strong> La regla de migración compara <code>fees_win / TVL</code> de los últimos N días entre ambos pools. Si el alternativo supera al actual por <code>threshold</code>, Equilibrado migra pagando <code>0.5%</code> del equity. Explorador y Competidor no migran. Simulación a rango completo (full-range) para comparar pools entre chains distintas sin sesgo de rango.</p>
+  </section>
+
+  <footer class="end-meta narrow">
+    <span>DeFi Copilot — prototipo</span>
+    <span>Chart.js 4.4.1 · Inter · Instrument Serif</span>
+  </footer>
+
+</div>
+
+<script>
+(() => {
+  // Load pool state + history
+  Promise.all([
+    fetch('data/pool_state.json').then(r => r.json()),
+    fetch('data/pool_history.json').then(r => r.json())
+  ]).then(([state, history]) => {
+    renderPoolStats(state, history);
+    setupSim(state, history);
+  }).catch(e => {
+    document.getElementById('poolStats').innerHTML =
+      `<div class="stat"><div class="label">Error</div><div class="value">${e.message}</div></div>`;
+    console.error(e);
+  });
+
+  function fmtUsd(n, d=2) {
+    if (n == null || isNaN(n)) return '—';
+    n = Number(n);
+    if (Math.abs(n) >= 1e9) return '$' + (n/1e9).toFixed(2) + 'B';
+    if (Math.abs(n) >= 1e6) return '$' + (n/1e6).toFixed(2) + 'M';
+    if (Math.abs(n) >= 1e3) return '$' + (n/1e3).toFixed(2) + 'K';
+    return '$' + n.toFixed(d);
+  }
+  function fmtPct(n, d=2) { return (n*100).toFixed(d) + '%'; }
+  function fmtInt(n) { return Number(n).toLocaleString('en-US'); }
+  function fmtDate(ts) {
+    const d = typeof ts === 'number' ? new Date(ts * 1000) : new Date(ts);
+    return isNaN(d) ? String(ts) : d.toISOString().slice(0, 10);
+  }
+
+  function renderPoolStats(state, history) {
+    const info = history.info || {};
+    const price = state.price_token1_per_token0;
+    const feeTier = state.fee_tier_pct;
+    const tvl = Number(info.reserve_in_usd) || 0;
+    const vol24 = Number(info.volume_usd_24h) || 0;
+    const fees24 = vol24 * feeTier;
+    const aprNaive = tvl > 0 ? (fees24 * 365) / tvl : 0;
+
+    const html = `
+      <div class="stat hero-stat">
+        <div class="label">APR naive</div>
+        <div class="value">${fmtPct(aprNaive, 1)}</div>
+        <div class="context">Fees 24h × 365 / TVL — asume volumen constante.</div>
+      </div>
+      <div class="stat">
+        <div class="label">Par</div>
+        <div class="value">${state.token0.symbol}/${state.token1.symbol}</div>
+        <div class="context">Fee tier ${(feeTier*100).toFixed(3)}%</div>
+      </div>
+      <div class="stat">
+        <div class="label">TVL</div>
+        <div class="value">${fmtUsd(tvl)}</div>
+        <div class="context">Reserva total del pool</div>
+      </div>
+      <div class="stat">
+        <div class="label">Volumen 24h</div>
+        <div class="value">${fmtUsd(vol24)}</div>
+        <div class="context">Fees 24h ${fmtUsd(fees24)}</div>
+      </div>
+      <div class="stat">
+        <div class="label">Vol / TVL</div>
+        <div class="value">${(vol24/tvl).toFixed(2)}×</div>
+        <div class="context">Rotación del pool por día</div>
+      </div>
+      <div class="stat">
+        <div class="label">Precio</div>
+        <div class="value">${price.toFixed(6)}</div>
+        <div class="context">1 ${state.token0.symbol} = ${price.toFixed(6)} ${state.token1.symbol}</div>
+      </div>
+    `;
+    document.getElementById('poolStats').innerHTML = html;
+  }
+
+  // Profiles
+  const PROFILES = [
+    { key:'explorador', name:'Explorador', color:'#7ee2a7',
+      term: 180, penaltyRate: 0.05, penaltyCurve: 'linear',
+      rewardMult: 1.00, completionBonus: 0, rebalanceDays: null, rebalanceCost: 0 },
+    { key:'competidor', name:'Competidor', color:'#ff8a8a',
+      term: 60,  penaltyRate: 0.30, penaltyCurve: 'quadratic',
+      rewardMult: 1.00, completionBonus: 0.25, rebalanceDays: null, rebalanceCost: 0 },
+    { key:'equilibrado', name:'Equilibrado', color:'#ffd98a',
+      term: 120, penaltyRate: 0.15, penaltyCurve: 'linear',
+      rewardMult: 1.10, completionBonus: 0, rebalanceDays: 14, rebalanceCost: 0.005 },
+  ];
+
+  // Concentrated-range (Uniswap v3 style) position value in USDC
+  // p: current price of token0 (VIRTUAL) in token1 (USDC)
+  // pA, pB: range bounds; L: liquidity
+  function positionValue(p, L, pA, pB) {
+    const sA = Math.sqrt(pA), sB = Math.sqrt(pB);
+    if (p <= pA) {
+      // All in token0 (VIRTUAL)
+      const x = L * (sB - sA) / (sA * sB);
+      return x * p;
+    } else if (p >= pB) {
+      // All in token1 (USDC)
+      return L * (sB - sA);
+    } else {
+      const sp = Math.sqrt(p);
+      return L * (2 * sp - sA - p / sB);
+    }
+  }
+
+  // Compute liquidity L for a USD deposit at price p0 within range [pA, pB]
+  function liquidityForDeposit(deposit, p0, pA, pB) {
+    const sA = Math.sqrt(pA), sB = Math.sqrt(pB);
+    if (p0 <= pA)      return deposit * sA * sB / ((sB - sA) * p0);
+    if (p0 >= pB)      return deposit / (sB - sA);
+    const sp0 = Math.sqrt(p0);
+    return deposit / (2 * sp0 - sA - p0 / sB);
+  }
+
+  function simulate(profile, deposit, share, exitDay, rangeMin, rangeMax, history, state) {
+    const feeTier = state.fee_tier_pct;
+    const daily = history.D || [];
+    const empty = { curve: [], final: deposit, fees: 0, il: 0, penalty: 0, bonus: 0,
+                    daysInRange: 0, totalDays: 0, pnl: 0, apr: 0, rebalanceCost: 0 };
+    if (!daily.length) return empty;
+    if (!(rangeMax > rangeMin) || rangeMin <= 0) return empty;
+
+    const p0 = daily[0].close;
+    const L = liquidityForDeposit(deposit, p0, rangeMin, rangeMax);
+
+    // HODL 50/50 baseline at p0: half deposit in VIRTUAL, half in USDC
+    const virtualAmt = (deposit / 2) / p0;
+    const usdcAmt = deposit / 2;
+
+    let curve = [];
+    let feesAcc = 0;
+    let rebalanceCostAcc = 0;
+    let lastRebalance = 0;
+    let daysInRange = 0;
+    const totalDays = Math.min(exitDay, daily.length);
+
+    for (let i = 0; i < totalDays; i++) {
+      const price = daily[i].close;
+      const inRange = price >= rangeMin && price <= rangeMax;
+      if (inRange) daysInRange++;
+
+      const dayFees = inRange
+        ? daily[i].volume * feeTier * (share / 100) * profile.rewardMult
+        : 0;
+      feesAcc += dayFees;
+
+      if (profile.rebalanceDays && i > 0 && (i - lastRebalance) >= profile.rebalanceDays) {
+        rebalanceCostAcc += deposit * profile.rebalanceCost;
+        lastRebalance = i;
+      }
+
+      const posValue = positionValue(price, L, rangeMin, rangeMax);
+      curve.push({ day: i, ts: daily[i].ts, equity: posValue + feesAcc - rebalanceCostAcc });
+    }
+
+    const exitPrice = daily[totalDays - 1].close;
+    const posValueAtExit = positionValue(exitPrice, L, rangeMin, rangeMax);
+    const hodlAtExit = virtualAmt * exitPrice + usdcAmt;
+    const il = posValueAtExit - hodlAtExit; // negative if LP lost vs HODL
+
+    const exitFrac = Math.min(exitDay, profile.term) / profile.term;
+    let penalty = 0;
+    if (exitDay < profile.term) {
+      const remaining = 1 - exitFrac;
+      const mult = profile.penaltyCurve === 'quadratic' ? remaining * remaining : remaining;
+      penalty = deposit * profile.penaltyRate * mult;
+    }
+
+    let bonus = 0;
+    if (profile.completionBonus > 0 && exitDay >= profile.term) {
+      bonus = feesAcc * profile.completionBonus;
+    }
+
+    const finalEquity = posValueAtExit + feesAcc - rebalanceCostAcc - penalty + bonus;
+    return {
+      curve,
+      final: finalEquity,
+      fees: feesAcc,
+      il,
+      penalty,
+      bonus,
+      rebalanceCost: rebalanceCostAcc,
+      pnl: finalEquity - deposit,
+      apr: ((finalEquity / deposit - 1) * (365 / totalDays)),
+      daysInRange,
+      totalDays,
+    };
+  }
+
+  let chart = null;
+
+  function setupSim(state, history) {
+    const cDep = document.getElementById('cDep');
+    const cShare = document.getElementById('cShare');
+    const cExit = document.getElementById('cExit');
+    const cRangeMin = document.getElementById('cRangeMin');
+    const cRangeMax = document.getElementById('cRangeMax');
+    const vDep = document.getElementById('vDep');
+    const vShare = document.getElementById('vShare');
+    const vExit = document.getElementById('vExit');
+    const rangeSummary = document.getElementById('rangeSummary');
+    const rangeDot = document.querySelector('.range-dot');
+    const rangeRef = document.getElementById('rangeRef');
+
+    const daily = history.D || [];
+    cExit.max = daily.length;
+    cExit.value = daily.length;
+    vExit.textContent = daily.length;
+    const currentPrice = state.price_token1_per_token0;
+
+    function run() {
+      const deposit = +cDep.value;
+      const share = +cShare.value;
+      const exitDay = +cExit.value;
+      let rangeMin = +cRangeMin.value;
+      let rangeMax = +cRangeMax.value;
+      if (!(rangeMin > 0)) rangeMin = 0.0001;
+      if (!(rangeMax > rangeMin)) rangeMax = rangeMin * 1.01;
+
+      vDep.textContent = fmtInt(deposit);
+      vShare.textContent = share.toFixed(1);
+      vExit.textContent = exitDay;
+
+      const currentInRange = currentPrice >= rangeMin && currentPrice <= rangeMax;
+      const widthPct = ((rangeMax / rangeMin) - 1) * 100;
+      rangeSummary.textContent = `${rangeMin.toFixed(4)} – ${rangeMax.toFixed(4)} · ancho ${widthPct.toFixed(0)}% · precio actual ${currentPrice.toFixed(4)} ${currentInRange ? '(en rango)' : '(fuera de rango)'}`;
+      rangeDot.classList.toggle('out', !currentInRange);
+      rangeRef.textContent = `[${rangeMin.toFixed(4)}, ${rangeMax.toFixed(4)}]`;
+
+      const results = PROFILES.map(p => ({
+        profile: p,
+        sim: simulate(p, deposit, share, exitDay, rangeMin, rangeMax, history, state),
+      }));
+
+      renderChart(results, daily, rangeMin, rangeMax);
+      renderTable(results, deposit);
+    }
+
+    [cDep, cShare, cExit, cRangeMin, cRangeMax].forEach(el => el.addEventListener('input', run));
+    run();
+  }
+
+  function renderChart(results, daily, rangeMin, rangeMax) {
+    const ctx = document.getElementById('chart').getContext('2d');
+    if (chart) chart.destroy();
+    const labels = results[0].sim.curve.map(c => fmtDate(c.ts));
+    const datasets = results.map(({profile, sim}) => ({
+      label: profile.name,
+      data: sim.curve.map(c => c.equity),
+      borderColor: profile.color,
+      backgroundColor: profile.color + '22',
+      borderWidth: 2,
+      pointRadius: 0,
+      tension: 0.1,
+    }));
+    chart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: { ticks: { color:'#7c8494', maxTicksLimit: 8, font: { family: 'Inter', size: 11 } }, grid: { color:'#1f2431' } },
+          y: { ticks: { color:'#7c8494', callback: v => '$'+v.toFixed(0), font: { family: 'Inter', size: 11 } }, grid: { color:'#1f2431' } },
+        },
+        plugins: {
+          legend: { labels: { color:'#c9cfdb', font: { family: 'Inter', size: 12 }, usePointStyle: true, pointStyle: 'line' } },
+          tooltip: {
+            backgroundColor: '#0f1218',
+            borderColor: '#1f2431',
+            borderWidth: 1,
+            titleColor: '#eef1f6',
+            bodyColor: '#c9cfdb',
+            padding: 10,
+            callbacks: { label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y.toFixed(2) },
+          },
+        },
+      },
+    });
+  }
+
+  function renderTable(results, deposit) {
+    const tbody = document.querySelector('#summaryTable tbody');
+    tbody.innerHTML = results.map(({profile, sim}) => {
+      const pnlCls = sim.pnl >= 0 ? 'pct-pos' : 'pct-neg';
+      const aprCls = sim.apr >= 0 ? 'pct-pos' : 'pct-neg';
+      const ilCls = sim.il < 0 ? 'pct-neg' : 'pct-pos';
+      const ilSign = sim.il >= 0 ? '+' : '−';
+      const rangePct = sim.totalDays > 0 ? (sim.daysInRange / sim.totalDays * 100) : 0;
+      return `<tr style="--profile-color:${profile.color}">
+        <td class="profile-name" data-label="Perfil" style="color:${profile.color}">${profile.name}</td>
+        <td data-label="Días en rango">${sim.daysInRange}/${sim.totalDays} · ${rangePct.toFixed(0)}%</td>
+        <td data-label="Fees brutos">$${sim.fees.toFixed(2)}</td>
+        <td data-label="IL vs HODL" class="${ilCls}">${ilSign}$${Math.abs(sim.il).toFixed(2)}</td>
+        <td data-label="Penalidad" class="pct-neg">−$${sim.penalty.toFixed(2)}</td>
+        <td data-label="Bonus" class="pct-pos">+$${sim.bonus.toFixed(2)}</td>
+        <td data-label="PnL neto" class="${pnlCls}">${sim.pnl >= 0 ? '+' : ''}$${sim.pnl.toFixed(2)}</td>
+        <td data-label="APR" class="${aprCls}">${(sim.apr*100).toFixed(1)}%</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ====================================================================
+  // Section 4: multi-pool comparison + migration simulator (full-range)
+  // ====================================================================
+  let migChart = null;
+
+  function loadMigration() {
+    Promise.all([
+      fetch('data/pool_state_polygon.json').then(r => r.ok ? r.json() : null),
+      fetch('data/pool_history_polygon.json').then(r => r.ok ? r.json() : null),
+      fetch('data/pool_state.json').then(r => r.json()),
+      fetch('data/pool_history.json').then(r => r.json()),
+    ]).then(([stateB, histB, stateA, histA]) => {
+      if (!stateB || !histB) return;
+      document.getElementById('migrationSection').hidden = false;
+      renderPoolCards({stateA, histA, stateB, histB});
+      setupMigrationSim({stateA, histA, stateB, histB});
+    }).catch(e => console.warn('migration data missing:', e));
+  }
+
+  function renderPoolCards({stateA, histA, stateB, histB}) {
+    const card = (label, state, hist) => {
+      const info = hist.info || {};
+      const tvl = Number(info.reserve_in_usd) || 0;
+      const vol = Number(info.volume_usd_24h) || 0;
+      const fees24 = vol * state.fee_tier_pct;
+      const apr = tvl > 0 ? (fees24 * 365) / tvl : 0;
+      return `
+        <div class="pool-eyebrow">${label}</div>
+        <div class="pool-pair">${state.token0.symbol}<span style="color:var(--dim)">/</span>${state.token1.symbol}</div>
+        <div style="color:var(--dim); font-size:13px;">${state.chain} · fee ${(state.fee_tier_pct*100).toFixed(3)}%</div>
+        <div class="pool-metrics">
+          <div class="metric"><div class="label">TVL</div><div class="value">${fmtUsd(tvl)}</div></div>
+          <div class="metric"><div class="label">Vol 24h</div><div class="value">${fmtUsd(vol)}</div></div>
+          <div class="metric"><div class="label">APR naive</div><div class="value">${fmtPct(apr, 1)}</div></div>
+          <div class="metric"><div class="label">Vol/TVL</div><div class="value">${(vol/tvl).toFixed(2)}×</div></div>
+        </div>`;
+    };
+    document.getElementById('poolCardA').innerHTML = card('Pool A · primario', stateA, histA);
+    document.getElementById('poolCardB').innerHTML = card('Pool B · alternativo', stateB, histB);
+  }
+
+  // Full-range LP equity (Uniswap v2 style: sqrt invariant on current balances).
+  // Simplification that makes cross-pool comparison fair when ranges would differ.
+  function fullRangeEquity(deposit, p0, pNow) {
+    // Half in each token at day 0. Value follows 2*sqrt(p*p0) / (p+p0) * deposit.
+    // Standard constant-product LP value formula.
+    const k = deposit / 2 / Math.sqrt(p0); // LP share such that equity(p0) = deposit
+    return k * 2 * Math.sqrt(pNow);
+  }
+
+  // Simulate a profile holding a single pool's full-range LP, with penalty/bonus rules.
+  function simulateSinglePool(profile, deposit, hist, state, exitDay) {
+    const feeTier = state.fee_tier_pct;
+    const daily = hist.D || [];
+    const totalDays = Math.min(exitDay, daily.length);
+    const tvl = Number((hist.info || {}).reserve_in_usd) || 1;
+    // Share of pool the user owns: deposit / TVL (constant, not per-day).
+    const shareFrac = Math.min(1, deposit / tvl);
+
+    let feesAcc = 0;
+    let rebalanceCostAcc = 0;
+    let lastRebalance = 0;
+    const p0 = daily[0].close;
+    const curve = [];
+
+    for (let i = 0; i < totalDays; i++) {
+      const price = daily[i].close;
+      feesAcc += daily[i].volume * feeTier * shareFrac * profile.rewardMult;
+      if (profile.rebalanceDays && i > 0 && (i - lastRebalance) >= profile.rebalanceDays) {
+        rebalanceCostAcc += deposit * profile.rebalanceCost;
+        lastRebalance = i;
+      }
+      const pos = fullRangeEquity(deposit, p0, price);
+      curve.push({ day: i, ts: daily[i].ts, equity: pos + feesAcc - rebalanceCostAcc, pool: 'A' });
+    }
+    const exitPrice = daily[totalDays-1].close;
+    const posAtExit = fullRangeEquity(deposit, p0, exitPrice);
+    const hodl = deposit / 2 + (deposit / 2) * (exitPrice / p0);
+    const il = posAtExit - hodl;
+
+    let penalty = 0;
+    if (exitDay < profile.term) {
+      const remaining = 1 - Math.min(exitDay, profile.term) / profile.term;
+      const mult = profile.penaltyCurve === 'quadratic' ? remaining*remaining : remaining;
+      penalty = deposit * profile.penaltyRate * mult;
+    }
+    let bonus = 0;
+    if (profile.completionBonus > 0 && exitDay >= profile.term) bonus = feesAcc * profile.completionBonus;
+
+    const finalEquity = posAtExit + feesAcc - rebalanceCostAcc - penalty + bonus;
+    return {
+      curve, fees: feesAcc, il, penalty, bonus, rebalanceCost: rebalanceCostAcc,
+      pnl: finalEquity - deposit,
+      apr: (finalEquity/deposit - 1) * (365 / totalDays),
+      migrations: 0,
+      totalDays,
+    };
+  }
+
+  // Equilibrado with migration: checks rolling fees/TVL; migrates when other pool wins by threshold.
+  function simulateWithMigration(profile, deposit, histA, stateA, histB, stateB, exitDay, threshold, windowDays) {
+    const dailyA = histA.D || [], dailyB = histB.D || [];
+    const n = Math.min(dailyA.length, dailyB.length, exitDay);
+    if (n < 2) return null;
+
+    const tvlA = Number((histA.info || {}).reserve_in_usd) || 1;
+    const tvlB = Number((histB.info || {}).reserve_in_usd) || 1;
+    const feeA = stateA.fee_tier_pct, feeB = stateB.fee_tier_pct;
+    const p0A = dailyA[0].close, p0B = dailyB[0].close;
+
+    let inPool = 'A';
+    let poolBasePrice = p0A;       // price at entry of current pool for equity calc
+    let poolEntryDay = 0;
+    let equity = deposit;
+    let feesAcc = 0;
+    let rebalanceCostAcc = 0;
+    let lastRebalance = 0;
+    let migrations = 0;
+    const curve = [];
+
+    // Helper: rolling fees/TVL ratio for a pool over the last `windowDays` ending at day i.
+    function recentRatio(daily, fee, tvl, i) {
+      const from = Math.max(0, i - windowDays);
+      let acc = 0;
+      for (let k = from; k < i; k++) acc += daily[k].volume;
+      const days = i - from || 1;
+      return (acc * fee / days) / tvl; // avg daily fees on TVL
+    }
+
+    for (let i = 0; i < n; i++) {
+      const daily = inPool === 'A' ? dailyA : dailyB;
+      const state = inPool === 'A' ? stateA : stateB;
+      const tvl = inPool === 'A' ? tvlA : tvlB;
+      const price = daily[i].close;
+
+      const shareFrac = Math.min(1, equity / tvl);
+      const dayFees = daily[i].volume * state.fee_tier_pct * shareFrac * profile.rewardMult;
+      feesAcc += dayFees;
+
+      // Update equity from price drift since entering current pool
+      const posEquity = fullRangeEquity(equity /*invariant*/, poolBasePrice, price);
+      // Note: equity drifts but the LP share is fixed; we track via fullRangeEquity each day.
+
+      // Rebalance/migration check
+      if (profile.rebalanceDays && i > 0 && (i - lastRebalance) >= profile.rebalanceDays) {
+        const rA = recentRatio(dailyA, feeA, tvlA, i);
+        const rB = recentRatio(dailyB, feeB, tvlB, i);
+        const otherLabel = inPool === 'A' ? 'B' : 'A';
+        const otherR = inPool === 'A' ? rB : rA;
+        const myR = inPool === 'A' ? rA : rB;
+        const winMargin = myR > 0 ? (otherR - myR) / myR : 1;
+
+        if (winMargin > threshold) {
+          // Migrate: pay cost, switch, reset base price to new pool's current price
+          rebalanceCostAcc += posEquity * profile.rebalanceCost;
+          inPool = otherLabel;
+          poolBasePrice = (inPool === 'A' ? dailyA : dailyB)[i].close;
+          poolEntryDay = i;
+          migrations++;
+        } else {
+          // In-place rebalance cost (still pays cost but no switch)
+          rebalanceCostAcc += posEquity * profile.rebalanceCost;
+        }
+        lastRebalance = i;
+        // After rebalance, reset base price to current (equity re-centered)
+        // For simplicity, treat rebalance as resetting LP at current price with current equity.
+        // (This is an approximation; good enough for comparative sim.)
+      }
+
+      curve.push({
+        day: i,
+        ts: daily[i].ts,
+        equity: posEquity + feesAcc - rebalanceCostAcc,
+        pool: inPool,
+      });
+    }
+
+    const finalEquity = curve[curve.length - 1].equity;
+    // IL approximation: compare against full-range LP equity of pool A with no migration
+    const refDaily = dailyA;
+    const refP0 = p0A;
+    const refEnd = refDaily[Math.min(n, refDaily.length) - 1].close;
+    const hodlA = deposit / 2 + (deposit / 2) * (refEnd / refP0);
+    const il = fullRangeEquity(deposit, refP0, refEnd) - hodlA;
+
+    return {
+      curve, fees: feesAcc, il, penalty: 0, bonus: 0,
+      rebalanceCost: rebalanceCostAcc,
+      pnl: finalEquity - deposit,
+      apr: (finalEquity/deposit - 1) * (365 / n),
+      migrations,
+      totalDays: n,
+    };
+  }
+
+  function setupMigrationSim({stateA, histA, stateB, histB}) {
+    const cThresh = document.getElementById('cMigThresh');
+    const cWin = document.getElementById('cMigWindow');
+    const cDep = document.getElementById('cMigDeposit');
+    const vThresh = document.getElementById('vMigThresh');
+    const vWin = document.getElementById('vMigWindow');
+    const vDep = document.getElementById('vMigDeposit');
+
+    function run() {
+      const threshold = (+cThresh.value) / 100;
+      const windowDays = +cWin.value;
+      const deposit = +cDep.value;
+      vThresh.textContent = (+cThresh.value).toFixed(0);
+      vWin.textContent = windowDays;
+      vDep.textContent = fmtInt(deposit);
+
+      const exitDay = Math.min((histA.D || []).length, (histB.D || []).length);
+
+      const rows = [
+        { profile: PROFILES[0], pool: 'A', sim: simulateSinglePool(PROFILES[0], deposit, histA, stateA, exitDay), label: 'Pool A' },
+        { profile: PROFILES[1], pool: 'A', sim: simulateSinglePool(PROFILES[1], deposit, histA, stateA, exitDay), label: 'Pool A' },
+        { profile: PROFILES[2], pool: 'A', sim: simulateSinglePool(PROFILES[2], deposit, histA, stateA, exitDay), label: 'Pool A (sin migrar)' },
+        { profile: { ...PROFILES[2], name: 'Equilibrado + migración' }, pool: 'AB',
+          sim: simulateWithMigration(PROFILES[2], deposit, histA, stateA, histB, stateB, exitDay, threshold, windowDays),
+          label: 'A↔B' },
+      ].filter(r => r.sim);
+
+      renderMigChart(rows);
+      renderMigTable(rows);
+    }
+
+    [cThresh, cWin, cDep].forEach(el => el.addEventListener('input', run));
+    run();
+  }
+
+  function renderMigChart(rows) {
+    const ctx = document.getElementById('migChart').getContext('2d');
+    if (migChart) migChart.destroy();
+    const labels = rows[0].sim.curve.map(c => fmtDate(c.ts));
+    const datasets = rows.map(r => ({
+      label: r.profile.name + (r.pool === 'AB' ? '' : ' · ' + r.label),
+      data: r.sim.curve.map(c => c.equity),
+      borderColor: r.pool === 'AB' ? '#c7d3ff' : r.profile.color,
+      backgroundColor: (r.pool === 'AB' ? '#c7d3ff' : r.profile.color) + '22',
+      borderWidth: r.pool === 'AB' ? 2.5 : 2,
+      borderDash: r.pool === 'AB' ? [] : (r.profile.key === 'equilibrado' ? [4, 4] : []),
+      pointRadius: 0,
+      tension: 0.1,
+    }));
+    migChart = new Chart(ctx, {
+      type: 'line',
+      data: { labels, datasets },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        interaction: { mode: 'index', intersect: false },
+        scales: {
+          x: { ticks: { color:'#7c8494', maxTicksLimit: 8, font: { family: 'Inter', size: 11 } }, grid: { color:'#1f2431' } },
+          y: { ticks: { color:'#7c8494', callback: v => '$'+v.toFixed(0), font: { family: 'Inter', size: 11 } }, grid: { color:'#1f2431' } },
+        },
+        plugins: {
+          legend: { labels: { color:'#c9cfdb', font: { family: 'Inter', size: 12 }, usePointStyle: true, pointStyle: 'line' } },
+          tooltip: {
+            backgroundColor: '#0f1218', borderColor: '#1f2431', borderWidth: 1,
+            titleColor: '#eef1f6', bodyColor: '#c9cfdb', padding: 10,
+            callbacks: { label: ctx => ctx.dataset.label + ': $' + ctx.parsed.y.toFixed(2) },
+          },
+        },
+      },
+    });
+  }
+
+  function renderMigTable(rows) {
+    const tbody = document.querySelector('#migTable tbody');
+    tbody.innerHTML = rows.map(r => {
+      const {profile, sim, label} = r;
+      const color = r.pool === 'AB' ? '#c7d3ff' : profile.color;
+      const pnlCls = sim.pnl >= 0 ? 'pct-pos' : 'pct-neg';
+      const aprCls = sim.apr >= 0 ? 'pct-pos' : 'pct-neg';
+      const ilCls = sim.il < 0 ? 'pct-neg' : 'pct-pos';
+      const ilSign = sim.il >= 0 ? '+' : '−';
+      return `<tr style="--profile-color:${color}">
+        <td class="profile-name" data-label="Estrategia" style="color:${color}">${profile.name}</td>
+        <td data-label="Pool">${label}</td>
+        <td data-label="Fees brutos">$${sim.fees.toFixed(2)}</td>
+        <td data-label="IL vs HODL" class="${ilCls}">${ilSign}$${Math.abs(sim.il).toFixed(2)}</td>
+        <td data-label="Migraciones">${sim.migrations}</td>
+        <td data-label="Costo rebalance" class="pct-neg">−$${sim.rebalanceCost.toFixed(2)}</td>
+        <td data-label="PnL neto" class="${pnlCls}">${sim.pnl >= 0 ? '+' : ''}$${sim.pnl.toFixed(2)}</td>
+        <td data-label="APR" class="${aprCls}">${(sim.apr*100).toFixed(1)}%</td>
+      </tr>`;
+    }).join('');
+  }
+
+  loadMigration();
+})();
+</script>
+
+</body>
+</html>
